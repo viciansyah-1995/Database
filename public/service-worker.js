@@ -17,7 +17,7 @@ self.addEventListener('push', (event) => {
 
   event.waitUntil(self.registration.showNotification('Database', {
     body: 'Your deployment is Success!',
-    icon: '/app-icon.jpg',
+    icon: '/app-icon-black.png',
   }));
 });
 

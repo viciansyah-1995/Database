@@ -1,4 +1,11 @@
 const paths = {
+  search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></>,
+  media: <><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8" cy="8" r="1.5" /><path d="m3 17 5-5 4 4 3-3 6 6" /></>,
+  archive: <><path d="M4 9v12h16V9M9 13h6" /><rect x="2" y="3" width="20" height="6" rx="1" /></>,
+  copy: <><rect x="8" y="8" width="13" height="13" rx="2" /><path d="M16 8V3H3v13h5" /></>,
+  reply: <path d="m9 4-7 7 7 7v-5h4c4 0 6 2 9 6-1-8-5-12-13-12Z" />,
+  close: <path d="m6 6 12 12M18 6 6 18" />,
+  check: <path d="m4 12 5 5L20 6" />,
   playlists: <><path d="M9 18V5l12-2v13M9 9l12-2" /><ellipse cx="6" cy="18" rx="3" ry="3" /><ellipse cx="18" cy="16" rx="3" ry="3" /></>,
   chats: <path d="M21 11a8 8 0 0 1-8 8H6l-4 3V11a9 9 0 0 1 19 0Z" />,
   contacts: <><circle cx="9" cy="8" r="3" /><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M19 15a5 5 0 0 1 3 5" /></>,
