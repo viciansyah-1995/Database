@@ -14,7 +14,7 @@ export const viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
-  themeColor: '#4274D9',
+  themeColor: '#000000',
 };
 
 export const metadata = {
@@ -27,9 +27,9 @@ export const metadata = {
     title: 'Database',
   },
   icons: {
-    icon: '/app-icon.jpg',
-    shortcut: '/app-icon.jpg',
-    apple: '/app-icon.jpg',
+    icon: '/app-icon-black.png',
+    shortcut: '/app-icon-black.png',
+    apple: '/app-icon-black.png',
   },
 };
 

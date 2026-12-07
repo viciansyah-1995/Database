@@ -11,6 +11,10 @@ import { formatTime } from '../lib/utils/index.js';
 import getSupabaseClient, { getSupabaseEnvStatus } from '../lib/supabase/client.js';
 import ChatComposer from './chat-composer.js';
 import AppIcon from './app-icon.js';
+import SwipeSurface from './swipe-surface.js';
+import ChatSearch from './chat-search.js';
+import MessageCopyButton from './message-copy-button.js';
+import { loadHistoryToMessage } from '../lib/message-history.js';
 import ThemeSettings from './theme-settings.js';
 import { APP_THEMES } from '../lib/app-themes.js';
 import PausedChatComposer from './paused-chat-composer.js';
@@ -60,6 +64,16 @@ export default function DatabaseApp() {
   const [searchResults, setSearchResults] = useState([]);
   const [contacts, setContacts] = useState([]);
   const [inboxItems, setInboxItems] = useState([]);
+  const [showArchived, setShowArchived] = useState(false);
+  const [archiveBusy, setArchiveBusy] = useState(null);
+  const [archiveNotice, setArchiveNotice] = useState(null);
+  const archiveRequestRef = useRef(null);
+  const [roomSearchOpen, setRoomSearchOpen] = useState(false);
+  const [jumping, setJumping] = useState(false);
+  const [highlightedMessage, setHighlightedMessage] = useState(null);
+  const [pendingJump, setPendingJump] = useState(null);
+  const jumpRequestRef = useRef(null);
+  const messageNodes = useRef(new Map());
   const [activeChat, setActiveChat] = useState(null);
   const [messages, setMessages] = useState([]);
   const [olderCursor, setOlderCursor] = useState(null);
@@ -168,6 +182,91 @@ export default function DatabaseApp() {
   const peerId = activeChat?.otherProfile?.id;
   const userId = currentUser?.id;
   const stars = useMessageStars(userId);
+
+  useEffect(() => {
+    setRoomSearchOpen(false); setJumping(false); setPendingJump(null); setHighlightedMessage(null);
+    return () => { jumpRequestRef.current?.abort(); jumpRequestRef.current = null; };
+  }, [chatId]);
+
+  useEffect(() => {
+    if (!highlightedMessage) return;
+    const timer = setTimeout(() => setHighlightedMessage(null), 2400);
+    return () => clearTimeout(timer);
+  }, [highlightedMessage]);
+
+  useLayoutEffect(() => {
+    if (!pendingJump) return;
+    const node = messageNodes.current.get(pendingJump);
+    if (node) {
+      keepBottomRef.current = false;
+      followNewMessagesRef.current = false;
+      node.scrollIntoView({ block: 'center', behavior: 'instant' });
+      node.focus({ preventScroll: true });
+      setHighlightedMessage(pendingJump);
+      setPendingJump(null);
+    }
+  }, [pendingJump, messages]);
+
+  async function jumpToMessage(messageId) {
+    jumpRequestRef.current?.abort();
+    const controller = new AbortController();
+    jumpRequestRef.current = controller;
+    keepBottomRef.current = false;
+    followNewMessagesRef.current = false;
+    olderRequestRef.current = null;
+    setIsLoadingOlder(false);
+    setJumping(true); setErrorMessage('');
+    try {
+      if (!messages.some(row => row.id === messageId)) {
+        const target = await SupabaseChatService.getMessage(chatId, messageId, controller.signal);
+        if (controller.signal.aborted) return;
+        if (!target.success) throw target.error;
+        if (!target.data) throw new Error('Pesan asal sudah tidak tersedia.');
+        const result = await loadHistoryToMessage({ messageId, messages, cursor: olderCursor, signal: controller.signal,
+          getPage: before => SupabaseChatService.getMessages(chatId, before, false, null, controller.signal) });
+        if (controller.signal.aborted) return;
+        if (!result.found) throw new Error('Pesan asal belum bisa ditemukan. Coba buka kembali percakapan.');
+        setMessages(previous => {
+          const seen = new Set(previous.map(row => row.id));
+          return [...result.added.filter(row => !seen.has(row.id)), ...previous].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+        });
+        setOlderCursor(result.cursor);
+      }
+      if (!controller.signal.aborted) setPendingJump(messageId);
+    } catch (error) {
+      if (!controller.signal.aborted) setErrorMessage(error?.message || 'Pesan asal gagal dimuat. Coba lagi.');
+    } finally {
+      if (jumpRequestRef.current === controller) { jumpRequestRef.current = null; setJumping(false); }
+    }
+  }
+
+  function replyToMessage(message) {
+    if (CHAT_COMPOSER_DISABLED) return;
+    setReplyingTo(message);
+    composerFocusRef.current?.focus();
+  }
+
+  async function archiveChat(item, archived) {
+    if (archiveRequestRef.current) return;
+    const request = {};
+    archiveRequestRef.current = request;
+    const session = sessionUserRef.current;
+    setArchiveBusy(item.chat.id); setArchiveNotice(null);
+    try {
+      const result = await InboxService.setArchived(item.chat.id, archived);
+      if (sessionUserRef.current !== session) return;
+      if (!result.success) throw result.error;
+      // Discard an inbox read started before the archive write completed.
+      inboxRequestRef.current = null;
+      setInboxItems(previous => previous.map(row => row.chat.id === item.chat.id ? { ...row, archived } : row));
+      setArchiveNotice({ item, archived });
+      await loadInbox({ showLoading: false });
+    } catch {
+      if (sessionUserRef.current === session) setErrorMessage('Arsip gagal diperbarui. Coba lagi.');
+    } finally {
+      if (archiveRequestRef.current === request) { archiveRequestRef.current = null; setArchiveBusy(null); }
+    }
+  }
 
   const clearRoomReaction = useCallback(() => setRoomReaction(null), []);
   const playRoomReaction = useCallback((message) => {
@@ -366,6 +465,8 @@ export default function DatabaseApp() {
     setContacts([]);
     setSearchResults([]);
     setInboxItems([]);
+    setArchiveNotice(null); setShowArchived(false); setArchiveBusy(null);
+    jumpRequestRef.current?.abort();
     setActiveChat(null);
     setStarsOpen(false);
     setMediaChatId(null);
@@ -714,7 +815,7 @@ export default function DatabaseApp() {
   };
 
   const loadOlderMessages = async () => {
-    if (!chatId || !olderCursor || olderRequestRef.current) return;
+    if (!chatId || !olderCursor || olderRequestRef.current || jumping) return;
     const request = {};
     olderRequestRef.current = request;
     const isCurrent = () => olderRequestRef.current === request;
@@ -773,7 +874,7 @@ export default function DatabaseApp() {
 
   const getReplyAuthorLabel = (message) => {
     if (!message) return '';
-    return message.sender_id === currentUser?.id ? 'You' : (activeChat?.otherProfile?.display_name || activeChat?.otherProfile?.username || 'User');
+    return message.sender_id === currentUser?.id ? 'Kamu' : (activeChat?.otherProfile?.display_name || activeChat?.otherProfile?.username || 'User');
   };
 
   const scrollChatToBottom = () => {
@@ -867,28 +968,34 @@ export default function DatabaseApp() {
   const renderChatsTab = () => (
     <div className="contacts-header">
       <div className="inbox-heading">
-        <h3>Chat</h3>
+        <h3>{showArchived ? 'Arsip chat' : 'Chat'}</h3>
+        <button type="button" className="icon-button archive-view" aria-label={showArchived ? 'Kembali ke chat' : 'Buka arsip chat'} aria-pressed={showArchived} onClick={() => { setShowArchived(value => !value); setArchiveNotice(null); }}><AppIcon name="archive" /><span>{inboxItems.filter(row => row.archived).length || ''}</span></button>
         <button type="button" className="chat-star-button" aria-label="Buka Pesan Berbintang"
           onClick={(event) => {
             event.currentTarget.focus({ preventScroll: true });
             setStarsOpen(true);
           }}><AppIcon name="star" /></button>
       </div>
+      {archiveNotice && <div className="archive-notice" role="status">
+        <span>{archiveNotice.archived ? 'Chat diarsipkan.' : 'Chat dikembalikan.'}</span>
+        <button type="button" disabled={Boolean(archiveBusy)} onClick={() => archiveChat(archiveNotice.item, !archiveNotice.archived)}>Urungkan</button>
+      </div>}
       {isInboxLoading ? (
         <div className="skeleton-list" role="status" aria-label="Memuat daftar chat">
           {Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton-item" />)}
         </div>
       ) : inboxError && inboxItems.length === 0 ? (
         <p className="empty-state" role="alert">Daftar chat gagal dimuat. Ketuk Perbarui untuk mencoba lagi.</p>
-      ) : inboxItems.length === 0 ? (
-        <p className="empty-state">Belum ada percakapan.</p>
+      ) : inboxItems.filter(row => Boolean(row.archived) === showArchived).length === 0 ? (
+        <p className="empty-state">{showArchived ? 'Belum ada chat di arsip.' : 'Belum ada percakapan. Chat yang disimpan ada di Arsip.'}</p>
       ) : (
         <ul className="contacts-list inbox-list">
-          {inboxItems.map((item) => {
+          {inboxItems.filter(row => Boolean(row.archived) === showArchived).map((item) => {
             const targetProfile = item.otherProfile || item.fallbackProfile;
             const title = targetProfile?.display_name || targetProfile?.username || 'Chat';
             return (
-              <li key={item.chat.id}>
+              <SwipeSurface as="li" key={item.chat.id} className="inbox-swipe-row" direction={-1} allowButton
+                onSwipe={!archiveBusy ? () => archiveChat(item, !showArchived) : undefined}>
                 <button type="button" className="contact-item inbox-open" onClick={() => openDirectChat(targetProfile, item.chat)}>
                   <span className="contact-avatar" aria-hidden="true">{title.slice(0, 1).toUpperCase()}</span>
                   <span className="contact-info">
@@ -900,7 +1007,9 @@ export default function DatabaseApp() {
                     {item.unreadCount > 0 && <span className="unread-badge">{item.unreadCount}</span>}
                   </span>
                 </button>
-              </li>
+                <button type="button" data-no-swipe className="icon-button inbox-archive-action" aria-label={`${showArchived ? 'Keluarkan dari arsip' : 'Arsipkan chat'} ${title}`}
+                  disabled={Boolean(archiveBusy)} onClick={() => archiveChat(item, !showArchived)}><AppIcon name="archive" size={18} /></button>
+              </SwipeSurface>
             );
           })}
         </ul>
@@ -1036,7 +1145,7 @@ export default function DatabaseApp() {
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="m12 19-7-7 7-7M5 12h14" />
             </svg>
-            <span className="chat-back-label">Daftar pesan</span>
+
           </button>
           <div className="chat-contact-info">
             <h3>{activeChatTitle}</h3>
@@ -1049,11 +1158,12 @@ export default function DatabaseApp() {
                   event.currentTarget.focus({ preventScroll: true });
                   setStarsOpen(true);
                 }}><AppIcon name="star" /></button>
-              <button type="button" className="chat-back chat-media-open" onClick={(event) => {
+              <button type="button" className="icon-button chat-media-open" aria-label="Media chat" title="Media" onClick={(event) => {
                 event.currentTarget.focus({ preventScroll: true });
                 setMediaChatId(chatId);
-              }}>Media</button>
-              <button type="button" className="chat-back chat-moments-open" onClick={() => setMomentsChatId(chatId)}>Momen</button>
+              }}><AppIcon name="media" /></button>
+              <button type="button" className="icon-button chat-moments-open" aria-label="Momen chat" title="Momen" onClick={() => setMomentsChatId(chatId)}><AppIcon name="location" /></button>
+              <button type="button" className="icon-button" aria-label="Cari dalam chat" title="Cari pesan" onClick={event => { event.currentTarget.focus({ preventScroll: true }); setRoomSearchOpen(true); }}><AppIcon name="search" /></button>
             </div>
           )}
         </header>
@@ -1064,6 +1174,7 @@ export default function DatabaseApp() {
             {!stars.ready && <button type="button" className="btn btn-secondary" onClick={stars.retry}>Coba lagi</button>}
           </div>
         )}
+        {jumping && <div className="history-jump-status" role="status">Membuka pesan asal… <button type="button" onClick={() => { jumpRequestRef.current?.abort(); jumpRequestRef.current = null; setJumping(false); }}>Batalkan</button></div>}
         <div className="chat-history">
           {chatOpen && wallpaperUrl && <div className="chat-wallpaper" aria-hidden="true" style={{ backgroundImage: `url(${wallpaperUrl})` }} />}
         {isChatOpening ? (
@@ -1083,7 +1194,7 @@ export default function DatabaseApp() {
           keepBottomRef.current = scrollHeight - clientHeight - scrollTop <= 48;
         }}>
           {olderCursor && (
-            <button type="button" className="btn btn-secondary chat-load-older" onClick={loadOlderMessages} disabled={isLoadingOlder}>
+            <button type="button" className="btn btn-secondary chat-load-older" onClick={loadOlderMessages} disabled={isLoadingOlder || jumping}>
               {isLoadingOlder ? 'Memuat riwayat…' : 'Muat pesan sebelumnya'}
             </button>
           )}
@@ -1093,20 +1204,16 @@ export default function DatabaseApp() {
               const reads = messageReadMap[msg.id] || [];
               const readByOther = reads.some((r) => r.profile_id === peerId);
               return (
-                <div key={msg.id} className={`message ${isOwn ? 'message-own' : 'message-other'}`} onClick={(event) => {
-                  if (CHAT_COMPOSER_DISABLED) return;
-                  if (event.target.closest('a,button,input,audio,video')) return;
-                  setReplyingTo(msg);
-                  composerFocusRef.current?.focus();
-                }}>
+                <SwipeSurface key={msg.id} className={`message ${isOwn ? 'message-own' : 'message-other'} ${highlightedMessage === msg.id ? 'message-highlight' : ''}`}
+                  elementRef={node => { if (node) messageNodes.current.set(msg.id, node); else messageNodes.current.delete(msg.id); }} tabIndex={-1} data-message-id={msg.id}
+                  onSwipe={!CHAT_COMPOSER_DISABLED ? () => replyToMessage(msg) : undefined}>
                   {msg.reply_to_message_id ? (() => {
                     const repliedMessage = messages.find((item) => item.id === msg.reply_to_message_id);
-                    if (!repliedMessage) return null;
                     return (
-                      <div className="reply-quote">
-                        <div className="reply-quote-author">{getReplyAuthorLabel(repliedMessage)}</div>
-                        <div className="reply-quote-text">{getReplyPreviewText(repliedMessage)}</div>
-                      </div>
+                      <button type="button" className="reply-quote" aria-label="Lihat pesan asal" onClick={() => jumpToMessage(msg.reply_to_message_id)}>
+                        <div className="reply-quote-author">{repliedMessage ? getReplyAuthorLabel(repliedMessage) : 'Balasan'}</div>
+                        <div className="reply-quote-text">{repliedMessage ? getReplyPreviewText(repliedMessage) : 'Lihat pesan asal'}</div>
+                      </button>
                     );
                   })() : null}
                   {msg.message_type === 'image' && msg.image_url ? (
@@ -1127,6 +1234,8 @@ export default function DatabaseApp() {
                   <ExpressionMessage message={msg} />
                   {msg.content && <p className="message-content"><MessageText text={msg.content} /></p>}
                   <div className="message-meta">
+                    {msg.content && <MessageCopyButton text={msg.content} />}
+                    {!CHAT_COMPOSER_DISABLED && <button type="button" className="message-action" aria-label="Balas pesan" title="Balas pesan" onClick={() => replyToMessage(msg)}><AppIcon name="reply" size={16} /></button>}
                     <span onClick={(event) => event.stopPropagation()}>
                       <MessageStarButton messageId={msg.id} stars={stars} />
                     </span>
@@ -1141,7 +1250,7 @@ export default function DatabaseApp() {
                       </span>
                     )}
                   </div>
-                </div>
+                </SwipeSurface>
               );
             })
           )}
@@ -1194,6 +1303,7 @@ export default function DatabaseApp() {
       {renderRegister()}
       {renderAppHome()}
       {renderChat()}
+      {chatId && roomSearchOpen && <ChatSearch key={chatId} chatId={chatId} onClose={() => setRoomSearchOpen(false)} onSelect={jumpToMessage} />}
       {chatId && momentsChatId === chatId && <ChatMoments key={chatId} chatId={chatId} userId={userId} title={activeChatTitle} onClose={() => setMomentsChatId(null)} onViewPhoto={src => setViewedPhoto({ chatId, src })} />}
       {chatId && mediaChatId === chatId && (
         <ChatMedia key={chatId} chatId={chatId} title={activeChatTitle}
