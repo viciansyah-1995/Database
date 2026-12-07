@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import MomentsService from '../lib/services/moments.service.supabase.js';
 import { compressMomentPhoto } from '../lib/compress-moment-photo.js';
+import AppIcon from './app-icon.js';
 import MessageText from './message-text.js';
 
 export default function ChatMoments({ chatId, userId, title, onClose, onViewPhoto }) {
@@ -92,7 +93,7 @@ export default function ChatMoments({ chatId, userId, title, onClose, onViewPhot
   return <dialog ref={dialog} className="chat-media-dialog moments-dialog" aria-labelledby="moments-title" onClose={onClose} onCancel={event => { if (busy) event.preventDefault(); }}>
     <header className="chat-header chat-media-header"><button className="chat-back" autoFocus disabled={busy} onClick={() => dialog.current.close()}>Kembali</button><div className="chat-contact-info"><h3 id="moments-title">Jejak Kita</h3><p>Bersama {title}</p></div></header>
     <div className="chat-media-scroll moments-scroll">
-      <div className="moments-intro"><span aria-hidden="true">📍</span><h2>Pernah di sini. Bareng kamu.</h2><p>Simpan tempat, foto, dan cerita kecil yang ingin kita ingat.</p></div>
+      <div className="moments-intro"><span aria-hidden="true"><AppIcon name="location" size={24} /></span><h2>Pernah di sini. Bareng kamu.</h2><p>Simpan tempat, foto, dan cerita kecil yang ingin kita ingat.</p></div>
       <div className="playlist-actions"><button className="btn btn-primary" disabled={busy || compressing} onClick={() => { setCreating(!creating); setError(''); setNotice(''); }}>{creating ? 'Tutup cerita' : '+ Simpan momen'}</button><button className="btn btn-secondary" disabled={loading || busy} onClick={() => load()}>Cek yang baru</button></div>
       {error && <p className="playlist-error" role="alert">{error}</p>}{notice && <p className="playlist-status" role="status">{notice}</p>}
       {creating && <form className="playlist-form" onSubmit={publish}>
@@ -113,7 +114,7 @@ export default function ChatMoments({ chatId, userId, title, onClose, onViewPhot
       {loading && <p role="status">Membuka kenangan kita…</p>}
       {!loading && !error && !moments.length && <div className="playlist-empty"><h3>Tempat pertama, cerita pertama</h3><p>Mulai dari satu foto tempat yang pernah kalian datangi.</p></div>}
       <div className="moments-timeline">{moments.map(moment => <article key={moment.id} className="moment-card">
-        <div className="moment-card-heading"><span className="moment-pin" aria-hidden="true">📍</span><div><h3>{moment.place_name}</h3><p>{moment.author_id === userId ? 'Dari kamu' : `Dari ${title}`} · {new Date(moment.created_at).toLocaleDateString('id-ID')}</p></div></div>
+        <div className="moment-card-heading"><span className="moment-pin" aria-hidden="true"><AppIcon name="location" size={20} /></span><div><h3>{moment.place_name}</h3><p>{moment.author_id === userId ? 'Dari kamu' : `Dari ${title}`} · {new Date(moment.created_at).toLocaleDateString('id-ID')}</p></div></div>
         {moment.photoUrl ? <button className="moment-photo-button" aria-label={`Buka foto di ${moment.place_name}`} onClick={() => viewPhoto(moment)}><img src={moment.photoUrl} alt={`Momen di ${moment.place_name}`} loading="lazy" /></button> : <p>Foto belum tersedia. Coba cek yang baru.</p>}
         {moment.caption && <p className="moment-caption"><MessageText text={moment.caption} /></p>}
         <a className="playlist-listen" target="_blank" rel="noopener noreferrer" href={`https://www.openstreetmap.org/?mlat=${moment.latitude}&mlon=${moment.longitude}#map=16/${moment.latitude}/${moment.longitude}`}>Lihat tempatnya ↗</a>

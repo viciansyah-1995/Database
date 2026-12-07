@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import AppIcon from './app-icon.js';
 import PlaylistService from '../lib/services/playlist.service.supabase.js';
 import { spotifyTrackUrl } from '../lib/playlist-links.js';
 
@@ -74,7 +75,7 @@ function PlaylistDetail({ playlist, room, userId, onBack, onChat }) {
     <section className="playlist-page">
       <button className="playlist-back" onClick={onBack}>← Rak lagu kita</button>
       <header className="playlist-hero">
-        <span className="playlist-art" aria-hidden="true">♫</span>
+        <span className="playlist-art" aria-hidden="true"><AppIcon name="playlists" size={24} /></span>
         <p className="playlist-eyebrow">LAGU UNTUK KITA BERDUA</p>
         <h2>{playlist.name}</h2><p>Bersama {roomName(room)}</p>
         <p className="playlist-caption">Beberapa rasa lebih mudah disampaikan lewat lagu.</p>
@@ -102,13 +103,13 @@ function PlaylistDetail({ playlist, room, userId, onBack, onChat }) {
         </div>
       </form>}
       {loading && !tracks.length && <p role="status">Memuat lagu…</p>}
-      {!loading && !error && !tracks.length && <div className="playlist-empty"><span aria-hidden="true">♪</span><h3>Mulai dari satu lagu yang berarti</h3><p>Punya lagu yang bikin ingat dia? Titipkan di sini, sekalian ceritanya.</p></div>}
+      {!loading && !error && !tracks.length && <div className="playlist-empty"><span aria-hidden="true"><AppIcon name="playlists" size={24} /></span><h3>Mulai dari satu lagu yang berarti</h3><p>Punya lagu yang bikin ingat dia? Titipkan di sini, sekalian ceritanya.</p></div>}
       {!!tracks.length && <div className="playlist-table-head" aria-hidden="true"><span>#</span><span>Lagunya</span><span className="playlist-date">Dititipkan</span><span /></div>}
       <div className="playlist-tracks">
         {tracks.map((track, index) => <details className="playlist-track" key={track.id}>
           <summary className="playlist-track-row" aria-label={`Buka cerita ${track.title}`}>
             <span className="playlist-track-number" aria-hidden="true">{index + 1}</span>
-            <span className="playlist-song-icon" style={{ '--song-hue': [...track.spotify_track_id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 360 }} aria-hidden="true">♫</span>
+            <span className="playlist-song-icon" style={{ '--song-hue': [...track.spotify_track_id].reduce((sum, letter) => sum + letter.charCodeAt(0), 0) % 360 }} aria-hidden="true"><AppIcon name="playlists" size={24} /></span>
             <span className="playlist-song-copy"><strong>{track.title}</strong><span>{track.artist}</span><small>♡ {track.memory_notes}</small></span>
             <span className="playlist-date">{new Date(track.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}<small>{track.added_by === userId ? 'dari kamu' : roomName(room)}</small></span>
             <span className="playlist-row-chevron" aria-hidden="true">⌄</span>
@@ -182,8 +183,8 @@ export default function Playlists({ userId, rooms, roomsLoading, roomsError, onR
       <button className="btn btn-primary" disabled={busy || !chatId || !name.trim()}>{busy ? 'Menyiapkan ruang kalian…' : 'Bikin ruang buat lagu kita'}</button>
     </form>}
     {loading && <p role="status">Membuka rak lagu kita…</p>}
-    {!loading && !error && !playlists.length && <div className="playlist-empty"><span aria-hidden="true">♫</span><h3>Masih kosong, tapi nggak akan lama</h3><p>Bikin playlist berdua. Titip satu lagu, lalu ceritakan kenapa kamu memilihnya.</p><small>Cukup link Spotify. Ceritanya dari kamu.</small></div>}
-    <div className="playlist-collection">{playlists.map(playlist => <button className="playlist-cover" key={playlist.id} onClick={() => setSelected(playlist)}><span className="playlist-art" aria-hidden="true">♫</span><span className="playlist-cover-copy"><strong>{playlist.name}</strong><span>Bersama {roomName(rooms.find(room => room.chat.id === playlist.chat_id))}</span><small>Dengarkan ceritanya →</small></span></button>)}</div>
+    {!loading && !error && !playlists.length && <div className="playlist-empty"><span aria-hidden="true"><AppIcon name="playlists" size={24} /></span><h3>Masih kosong, tapi nggak akan lama</h3><p>Bikin playlist berdua. Titip satu lagu, lalu ceritakan kenapa kamu memilihnya.</p><small>Cukup link Spotify. Ceritanya dari kamu.</small></div>}
+    <div className="playlist-collection">{playlists.map(playlist => <button className="playlist-cover" key={playlist.id} onClick={() => setSelected(playlist)}><span className="playlist-art" aria-hidden="true"><AppIcon name="playlists" size={24} /></span><span className="playlist-cover-copy"><strong>{playlist.name}</strong><span>Bersama {roomName(rooms.find(room => room.chat.id === playlist.chat_id))}</span><small>Dengarkan ceritanya →</small></span></button>)}</div>
     {more && <button className="btn btn-secondary" disabled={loading} onClick={() => load(playlists[playlists.length - 1])}>Intip playlist yang lain</button>}
   </section>;
 }
