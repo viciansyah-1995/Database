@@ -1,4 +1,5 @@
 import './globals.css';
+import './clean-ui.css';
 import { Poppins } from 'next/font/google';
 import SwReset from './sw-reset';
 

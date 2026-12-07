@@ -10,6 +10,9 @@ import InboxService from '../lib/services/inbox.service.supabase.js';
 import { formatTime } from '../lib/utils/index.js';
 import getSupabaseClient, { getSupabaseEnvStatus } from '../lib/supabase/client.js';
 import ChatComposer from './chat-composer.js';
+import AppIcon from './app-icon.js';
+import ThemeSettings from './theme-settings.js';
+import { APP_THEMES } from '../lib/app-themes.js';
 import PausedChatComposer from './paused-chat-composer.js';
 import { CHAT_COMPOSER_DISABLED } from '../lib/chat-availability.js';
 import Playlists from './playlists.js';
@@ -28,17 +31,10 @@ import { FileMessage } from './file-message.js';
 import { VoiceMessage } from './voice-note.js';
 
 const NAV_ITEMS = [
-  { key: 'playlists', label: 'Playlist', icon: '🎵' },
-  { key: 'chats', label: 'Chat', icon: '💬' },
-  { key: 'contacts', label: 'Contact', icon: '👥' },
-  { key: 'profile', label: 'Pengaturan', icon: '⚙️' },
-];
-const APP_THEMES = [
-  { id: 'system', label: 'Bawaan sistem' },
-  { id: 'ocean', label: 'Laut & Mint' },
-  { id: 'sunset', label: 'Senja & Lavender' },
-  { id: 'citrus', label: 'Lemon & Pistachio' },
-  { id: 'sky', label: 'Langit & Persik' },
+  { key: 'playlists', label: 'Playlist' },
+  { key: 'chats', label: 'Chat' },
+  { key: 'contacts', label: 'Contact' },
+  { key: 'profile', label: 'Pengaturan' },
 ];
 const CHAT_THEME_KEY = 'database-chat-theme';
 const PREVIOUS_CHAT_THEME_KEY = 'meowchat-chat-theme';
@@ -74,6 +70,8 @@ export default function DatabaseApp() {
   const reactionPlayedRef = useRef(new Set());
   const [messageInput, setMessageInput] = useState('');
   const [appTheme, setAppTheme] = useState('system');
+  const [settingsView, setSettingsView] = useState('main');
+  const themeMenuRef = useRef(null);
   const [wallpaperUrl, setWallpaperUrl] = useState(null);
   const composerFocusRef = useRef(null);
   const [momentsChatId, setMomentsChatId] = useState(null);
@@ -373,6 +371,7 @@ export default function DatabaseApp() {
     setMediaChatId(null);
     setMomentsChatId(null);
     setViewedPhoto(null);
+    setSettingsView('main');
     setMessages([]);
     setReplyingTo(null);
     setMessageInput('');
@@ -569,7 +568,6 @@ export default function DatabaseApp() {
         return;
       }
 
-      setSuccessMessage('Login berhasil');
       setLoginForm({ email: '', password: '' });
     } catch (error) {
       setErrorMessage(`Login exception: ${error.message}`);
@@ -834,12 +832,12 @@ export default function DatabaseApp() {
         )}
         <form className="auth-form" onSubmit={handleLogin}>
           <div className="input-group">
-            <label>Email</label>
-            <input type="email" value={loginForm.email} onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })} placeholder="Masukkan email" />
+            <label htmlFor="login-email">Email</label>
+            <input id="login-email" type="email" value={loginForm.email} onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })} placeholder="Masukkan email" />
           </div>
           <div className="input-group">
-            <label>Password</label>
-            <input type="password" value={loginForm.password} onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })} placeholder="Masukkan password" />
+            <label htmlFor="login-password">Password</label>
+            <input id="login-password" type="password" value={loginForm.password} onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })} placeholder="Masukkan password" />
           </div>
           <button type="submit" className="btn btn-primary" disabled={isAuthLoading || isBootLoading}>{isAuthLoading ? 'Loading...' : 'Masuk'}</button>
         </form>
@@ -869,12 +867,12 @@ export default function DatabaseApp() {
   const renderChatsTab = () => (
     <div className="contacts-header">
       <div className="inbox-heading">
-        <h3>Chats</h3>
+        <h3>Chat</h3>
         <button type="button" className="chat-star-button" aria-label="Buka Pesan Berbintang"
           onClick={(event) => {
             event.currentTarget.focus({ preventScroll: true });
             setStarsOpen(true);
-          }}><span aria-hidden="true">★</span></button>
+          }}><AppIcon name="star" /></button>
       </div>
       {isInboxLoading ? (
         <div className="skeleton-list" role="status" aria-label="Memuat daftar chat">
@@ -972,30 +970,23 @@ export default function DatabaseApp() {
     </>
   );
 
-  const renderProfileTab = () => (
+  const renderProfileTab = () => settingsView === 'themes' ? (
+    <ThemeSettings value={appTheme} onChange={selectAppTheme} onBack={() => { setSettingsView('main'); requestAnimationFrame(() => themeMenuRef.current?.focus()); }} />
+  ) : (
     <div className="contacts-header">
       <h3 style={{ marginBottom: 16 }}>Pengaturan</h3>
-      <fieldset className="chat-theme-picker">
-        <legend>Tema aplikasi</legend>
-        {APP_THEMES.map(({ id, label }) => (
-          <label key={id} className="chat-theme-option">
-            <input type="radio" name="chat-theme" checked={appTheme === id} onChange={() => selectAppTheme(id)} />
-            <span>{label}</span>
-            <span className="chat-theme-swatches" data-app-theme={id} aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      <button ref={themeMenuRef} type="button" className="settings-menu-row" onClick={() => setSettingsView('themes')}>
+        <span className="settings-menu-icon"><AppIcon name="palette" /></span>
+        <span><strong>Tema aplikasi</strong><small>{APP_THEMES.find(theme => theme.id === appTheme)?.label}</small></span>
+        <span className="settings-menu-chevron" aria-hidden="true">›</span>
+      </button>
       {userId && <PushSettings key={userId} userId={userId} />}
-      <h3 style={{ marginBottom: 16 }}>Profile</h3>
+      <h3 style={{ marginBottom: 16 }}>Profil</h3>
       <form className="auth-form" onSubmit={handleProfileSave}>
-        <div className="input-group"><label>Username</label><input type="text" value={profileForm.username} onChange={(e) => setProfileForm({ ...profileForm, username: e.target.value })} /></div>
-        <div className="input-group"><label>Nama Tampilan</label><input type="text" value={profileForm.displayName} onChange={(e) => setProfileForm({ ...profileForm, displayName: e.target.value })} /></div>
-        <div className="input-group"><label>Bio</label><input type="text" value={profileForm.bio} onChange={(e) => setProfileForm({ ...profileForm, bio: e.target.value })} placeholder="Bio singkat" /></div>
-        <button type="submit" className="btn btn-primary">Simpan Profile</button>
+        <div className="input-group"><label htmlFor="profile-username">Username</label><input id="profile-username" type="text" value={profileForm.username} onChange={(e) => setProfileForm({ ...profileForm, username: e.target.value })} /></div>
+        <div className="input-group"><label htmlFor="profile-display-name">Nama tampilan</label><input id="profile-display-name" type="text" value={profileForm.displayName} onChange={(e) => setProfileForm({ ...profileForm, displayName: e.target.value })} /></div>
+        <div className="input-group"><label htmlFor="profile-bio">Bio</label><input id="profile-bio" type="text" value={profileForm.bio} onChange={(e) => setProfileForm({ ...profileForm, bio: e.target.value })} placeholder="Bio singkat" /></div>
+        <button type="submit" className="btn btn-primary">Simpan profil</button>
         <button type="button" className="btn btn-secondary" onClick={handleLogout}>Logout</button>
       </form>
     </div>
@@ -1014,8 +1005,8 @@ export default function DatabaseApp() {
         </InboxRefresh>
         <div className="bottom-nav mobile-bottom-nav">
           {NAV_ITEMS.map((item) => (
-            <button key={item.key} className={`bottom-nav-item ${activeTab === item.key ? 'active' : ''}`} aria-current={activeTab === item.key ? 'page' : undefined} onClick={() => setActiveTab(item.key)}>
-              <span className="bottom-nav-icon" aria-hidden="true">{item.icon}</span>
+            <button key={item.key} className={`bottom-nav-item ${activeTab === item.key ? 'active' : ''}`} aria-current={activeTab === item.key ? 'page' : undefined} onClick={() => { setActiveTab(item.key); if (item.key !== 'profile') setSettingsView('main'); }}>
+              <span className="bottom-nav-icon"><AppIcon name={item.key} /></span>
               <span className="bottom-nav-label">{item.label}</span>
             </button>
           ))}
@@ -1057,7 +1048,7 @@ export default function DatabaseApp() {
                 onClick={(event) => {
                   event.currentTarget.focus({ preventScroll: true });
                   setStarsOpen(true);
-                }}><span aria-hidden="true">★</span></button>
+                }}><AppIcon name="star" /></button>
               <button type="button" className="chat-back chat-media-open" onClick={(event) => {
                 event.currentTarget.focus({ preventScroll: true });
                 setMediaChatId(chatId);

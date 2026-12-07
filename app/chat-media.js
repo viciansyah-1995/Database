@@ -13,6 +13,8 @@ export default function ChatMedia({ chatId, title, stars, userId, onClose, onVie
   const dialogRef = useRef(null);
   const requestRef = useRef(null);
   const [media, setMedia] = useState([]);
+  const [category, setCategory] = useState('image');
+  const starred = Boolean(stars);
   const [cursor, setCursor] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -26,10 +28,10 @@ export default function ChatMedia({ chatId, title, stars, userId, onClose, onVie
     try {
       const result = stars
         ? await SupabaseChatService.getStarredMessages(userId, chatId, before)
-        : await SupabaseChatService.getMedia(chatId, before);
+        : await SupabaseChatService.getMedia(chatId, before, category);
       if (!result.success) throw result.error;
       if (requestRef.current !== request) return;
-      setMedia((previous) => before ? [...previous, ...result.data] : result.data);
+      setMedia((previous) => before ? [...previous, ...result.data.filter(item => !previous.some(row => row.id === item.id))] : result.data);
       setCursor(result.olderCursor);
     } catch {
       if (requestRef.current === request) setError(true);
@@ -43,9 +45,15 @@ export default function ChatMedia({ chatId, title, stars, userId, onClose, onVie
 
   useEffect(() => {
     if (!dialogRef.current.open) dialogRef.current.showModal();
+  }, [chatId]);
+
+  useEffect(() => {
+    requestRef.current = null;
+    setMedia([]);
+    setCursor(null);
     load(null);
     return () => { requestRef.current = null; };
-  }, [chatId]);
+  }, [chatId, category, starred, userId]);
 
   return (
     <dialog className="chat-media-dialog" ref={dialogRef} aria-labelledby="chat-media-title" onClose={onClose}>
@@ -56,7 +64,10 @@ export default function ChatMedia({ chatId, title, stars, userId, onClose, onVie
           <p>{title}</p>
         </div>
       </header>
-      <div className="chat-media-scroll" aria-busy={loading}>
+      {!stars && <div className="media-categories" role="group" aria-label="Kategori media">
+        {[['image', 'Gambar'], ['voice', 'Voice Notes'], ['file', 'File']].map(([id, label]) => <button key={id} type="button" aria-pressed={category === id} onClick={() => setCategory(id)}>{label}</button>)}
+      </div>}
+      <div className={`chat-media-scroll media-category-${stars ? 'stars' : category}`} aria-busy={loading}>
         <ul className={stars ? 'chat-media-list starred-message-list' : 'chat-media-list'}>
           {media.map((message) => (
             <li key={message.id} className="chat-media-item">
@@ -75,7 +86,7 @@ export default function ChatMedia({ chatId, title, stars, userId, onClose, onVie
               {message.message_type === 'file' && message.file_path && (
                 <FileMessage path={message.file_path} name={message.file_name} />
               )}
-              <ExpressionMessage message={message} />
+              {stars && <ExpressionMessage message={message} />}
               {stars && message.content && <p className="message-content"><MessageText text={message.content} /></p>}
               <div className="collection-message-meta">
                 <time dateTime={message.created_at}>
@@ -88,7 +99,7 @@ export default function ChatMedia({ chatId, title, stars, userId, onClose, onVie
           ))}
         </ul>
         {!loading && !error && !cursor && !media.length && (
-          <p className="empty-state">{stars ? 'Belum ada pesan berbintang.' : 'Belum ada media di chat ini.'}</p>
+          <p className="empty-state">{stars ? 'Belum ada pesan berbintang.' : category === 'image' ? 'Belum ada gambar di chat ini.' : category === 'voice' ? 'Belum ada voice note di chat ini.' : 'Belum ada file di chat ini.'}</p>
         )}
         {stars?.error && (
           <div className="chat-media-status">
