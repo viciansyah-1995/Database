@@ -20,6 +20,7 @@ import { APP_THEMES } from '../lib/app-themes.js';
 import PausedChatComposer from './paused-chat-composer.js';
 import { CHAT_COMPOSER_DISABLED } from '../lib/chat-availability.js';
 import Playlists from './playlists.js';
+import Finances from './finances.js';
 import { ExpressionMessage, RoomReaction } from './chat-expressions.js';
 import { expressionPreview } from '../lib/chat-expressions.js';
 import PushSettings from './push-settings.js';
@@ -36,6 +37,7 @@ import { VoiceMessage } from './voice-note.js';
 
 const NAV_ITEMS = [
   { key: 'playlists', label: 'Playlist' },
+  { key: 'finances', label: 'Keuangan' },
   { key: 'chats', label: 'Chat' },
   { key: 'contacts', label: 'Contact' },
   { key: 'profile', label: 'Pengaturan' },
@@ -1108,6 +1110,7 @@ export default function DatabaseApp() {
         <Feedback />
         <InboxRefresh active={screen === 'app' && activeTab === 'chats'} blocked={isInboxLoading} onRefresh={refreshInbox}>
           {activeTab === 'playlists' && userId && <Playlists key={userId} userId={userId} rooms={inboxItems} roomsLoading={isInboxLoading} roomsError={inboxError} onRefreshRooms={refreshInbox} onChat={room => openDirectChat(room.otherProfile || room.fallbackProfile, room.chat)} />}
+          {activeTab === 'finances' && userId && <Finances key={userId} userId={userId} rooms={inboxItems} roomsLoading={isInboxLoading} roomsError={inboxError} onRefreshRooms={refreshInbox} onChat={room => openDirectChat(room.otherProfile || room.fallbackProfile, room.chat)} />}
           {activeTab === 'chats' && renderChatsTab()}
           {activeTab === 'contacts' && renderContactsTab()}
           {activeTab === 'profile' && renderProfileTab()}
