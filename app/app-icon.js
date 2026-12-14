@@ -1,4 +1,7 @@
 const paths = {
+  finances: <><rect x="3" y="5" width="18" height="15" rx="3" /><path d="M3 9h18M15 13h6M6 5V3h11" /><circle cx="16" cy="14.5" r=".5" /></>,
+  refresh: <><path d="M20 7v5h-5M4 17v-5h5M5 8a7 7 0 0 1 12-3l3 3M4 16l3 3a7 7 0 0 0 12-3" /></>,
+  chevron: <path d="m9 5 7 7-7 7" />,
   search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></>,
   media: <><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8" cy="8" r="1.5" /><path d="m3 17 5-5 4 4 3-3 6 6" /></>,
   archive: <><path d="M4 9v12h16V9M9 13h6" /><rect x="2" y="3" width="20" height="6" rx="1" /></>,
