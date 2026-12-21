@@ -40,8 +40,7 @@ import { FileMessage } from './file-message.js';
 import { VoiceMessage } from './voice-note.js';
 
 const NAV_ITEMS = [
-  { key: 'playlists', label: 'Playlist' },
-  { key: 'finances', label: 'Keuangan' },
+  { key: 'together', label: 'Bersama' },
   { key: 'chats', label: 'Chat' },
   { key: 'contacts', label: 'Contact' },
   { key: 'profile', label: 'Pengaturan' },
@@ -55,7 +54,8 @@ const CHAT_REFRESH_INTERVAL_MS = 5000;
 
 export default function DatabaseApp() {
   const [screen, setScreen] = useState('login');
-  const [activeTab, setActiveTab] = useState('playlists');
+  const [activeTab, setActiveTab] = useState('together');
+  const [togetherView, setTogetherView] = useState('playlists');
   const [currentUser, setCurrentUser] = useState(null);
   const [currentProfile, setCurrentProfile] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
@@ -535,7 +535,8 @@ export default function DatabaseApp() {
           bio: result.data.bio || '',
         });
         setScreen('app');
-        setActiveTab('playlists');
+        setActiveTab('together');
+        setTogetherView('playlists');
         loadContacts().catch(() => {});
         loadInbox();
       } catch {
@@ -1125,8 +1126,14 @@ export default function DatabaseApp() {
         <div className="header mobile-header"><h1>Database</h1></div>
         <Feedback />
         <InboxRefresh active={screen === 'app' && activeTab === 'chats'} blocked={isInboxLoading} onRefresh={refreshInbox}>
-          {activeTab === 'playlists' && userId && <Playlists key={userId} userId={userId} rooms={inboxItems} roomsLoading={isInboxLoading} roomsError={inboxError} onRefreshRooms={refreshInbox} onChat={room => openDirectChat(room.otherProfile || room.fallbackProfile, room.chat)} />}
-          {activeTab === 'finances' && userId && <Finances key={userId} userId={userId} rooms={inboxItems} roomsLoading={isInboxLoading} roomsError={inboxError} onRefreshRooms={refreshInbox} onChat={room => openDirectChat(room.otherProfile || room.fallbackProfile, room.chat)} />}
+          {activeTab === 'together' && userId && <section className="together-space" aria-label="Ruang Bersama">
+            <div className="together-switch" role="group" aria-label="Pilihan menu Bersama">
+              <button type="button" aria-pressed={togetherView === 'playlists'} onClick={() => setTogetherView('playlists')}><AppIcon name="playlists" size={18} />Playlist</button>
+              <button type="button" aria-pressed={togetherView === 'finances'} onClick={() => setTogetherView('finances')}><AppIcon name="finances" size={18} />Keuangan</button>
+            </div>
+          {togetherView === 'playlists' && userId && <Playlists key={userId} userId={userId} rooms={inboxItems} roomsLoading={isInboxLoading} roomsError={inboxError} onRefreshRooms={refreshInbox} onChat={room => openDirectChat(room.otherProfile || room.fallbackProfile, room.chat)} />}
+          {togetherView === 'finances' && userId && <Finances key={userId} userId={userId} rooms={inboxItems} roomsLoading={isInboxLoading} roomsError={inboxError} onRefreshRooms={refreshInbox} onChat={room => openDirectChat(room.otherProfile || room.fallbackProfile, room.chat)} />}
+          </section>}
           {activeTab === 'chats' && renderChatsTab()}
           {activeTab === 'contacts' && renderContactsTab()}
           {activeTab === 'profile' && renderProfileTab()}

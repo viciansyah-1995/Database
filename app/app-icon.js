@@ -1,6 +1,7 @@
 const paths = {
+  together: <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />,
   finances: <><rect x="3" y="5" width="18" height="15" rx="2" /><path d="M3 10h18M15 15h3" /></>,
-  refresh: <><path d="M20 7v5h-5M4 17v-5h5M5 8a7 7 0 0 1 12-3l3 3M4 16l3 3a7 7 0 0 0 12-3" /></>,
+  refresh: <><path d="M3 12a9 9 0 0 1 15.6-6.4L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.6 6.4L3 16M8 16H3v5" /></>,
   chevron: <path d="m9 5 7 7-7 7" />,
   search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></>,
   media: <><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8" cy="8" r="1.5" /><path d="m3 17 5-5 4 4 3-3 6 6" /></>,
