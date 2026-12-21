@@ -190,7 +190,7 @@ body, .mobile-app-shell { background: var(--bg-secondary); }
 .room-search-result:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
 
 /* Shared monthly planning: calm surfaces, a clear balance and readable rupiah. */
-.bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.bottom-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .finance-page { padding: 24px 16px 32px; min-width: 0; }
 .finance-intro { margin-bottom: 24px; }
 .finance-eyebrow { margin-bottom: 8px; font-size: 10px; letter-spacing: .08em; font-weight: 500; color: var(--text-secondary); }
@@ -265,3 +265,49 @@ body, .mobile-app-shell { background: var(--bg-secondary); }
 .finance-pagination .btn { font-size: 12px; padding: 8px; }
 .finance-pagination > span { color: var(--text-secondary); font-size: 11px; }
 :is(.finance-page, .finance-dialog) :is(button, input, select, textarea, a):focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+
+/* Compact collection entry points keep the shared content in view. */
+.collection-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.collection-heading > div:first-child { min-width: 0; }
+.collection-heading h2 { font-size: 21px; font-weight: 600; line-height: 1.4; margin: 0 0 4px; }
+.collection-heading p { font-size: 12px; line-height: 1.7; color: var(--text-secondary); }
+.collection-tools { display: flex; align-items: center; gap: 4px; flex: none; }
+.collection-create { min-height: 44px; padding: 8px 12px; font-size: 13px; }
+.collection-tools .icon-button { width: 36px; }
+.playlist-collection { display: grid; gap: 0; }
+.playlist-collection .playlist-cover { display: flex; align-items: center; gap: 12px; padding: 16px 0; background: transparent; border: 0; border-bottom: 1px solid var(--divider); border-radius: 0; box-shadow: none; }
+.playlist-collection .playlist-art { width: 36px; height: 40px; border: 0; border-radius: 0; background: transparent; color: var(--text-secondary); }
+.playlist-collection .playlist-art svg { width: 22px; height: 22px; }
+.playlist-cover-copy { flex: 1; gap: 4px; }
+.playlist-cover-copy strong { font-size: 15px; font-weight: 500; }
+.playlist-cover-copy > span { font-size: 12px; }
+.playlist-cover > svg { flex: none; color: var(--text-secondary); }
+.finance-budget-row { gap: 5px; padding-block: 16px; }
+.finance-budget-row > strong { font-size: 15px; }
+.bottom-nav-icon svg { width: 20px; height: 20px; }
+.bottom-nav-label { font-size: 11px; }
+.inbox-refresh-note { margin: 8px 0; font-size: 12px; color: var(--text-secondary); }
+.wallpaper-settings h2:focus { outline: none; }
+.wallpaper-preview { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 12px; padding: 16px; min-height: 200px; border: 1px solid var(--divider); border-radius: 12px; background: var(--bg-chat); overflow: hidden; }
+.wallpaper-preview > :not(.chat-wallpaper) { position: relative; }
+.wallpaper-preview .message { font-size: 13px; max-width: 88%; padding: 10px 12px; }
+.wallpaper-preview-label, .wallpaper-preview small { font-size: 11px; color: var(--text-secondary); }
+.wallpaper-options { border: 0; min-width: 0; padding: 0; margin: 24px 0; }
+.wallpaper-options legend { font-size: 14px; font-weight: 500; margin-bottom: 8px; }
+.wallpaper-choice { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--divider); cursor: pointer; }
+.wallpaper-choice input { width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
+.wallpaper-choice > span { display: grid; gap: 4px; }
+.wallpaper-choice strong { font-size: 13px; font-weight: 500; }
+.wallpaper-choice small, .wallpaper-help { font-size: 11px; color: var(--text-secondary); line-height: 1.7; }
+.wallpaper-photo-tools { display: flex; align-items: center; gap: 16px; margin: 16px 0 8px; }
+.wallpaper-opacity { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 13px; margin-top: 24px; }
+.wallpaper-opacity output { font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.wallpaper-opacity input { display: block; width: 100%; min-height: 44px; accent-color: var(--accent); }
+.wallpaper-settings :is(button, input):focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+@media (max-width: 350px) { .collection-heading { gap: 8px; } .collection-heading h2 { font-size: 20px; } .collection-heading p { font-size: 11px; } }
+
+.together-switch { display: flex; gap: 4px; padding: 4px; margin: 16px 16px 0; border: 1px solid var(--divider); border-radius: 10px; background: var(--surface-secondary); }
+.together-switch button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: 1; min-width: 0; min-height: 44px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--text-secondary); font: 13px var(--font-main); cursor: pointer; }
+.together-switch button[aria-pressed="true"] { background: var(--surface-primary); color: var(--text-primary); border-color: var(--divider); font-weight: 500; }
+.together-switch button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.collection-tools .icon-button svg { width: 20px; height: 20px; }

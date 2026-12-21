@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const src=fs.readFileSync(new URL('../lib/chat-wallpaper.js',import.meta.url),'utf8');
+const {normalizeWallpaper,wallpaperLayerStyle,wallpaperLabel}=await import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
+assert.deepEqual(normalizeWallpaper(null),{kind:'default',opacity:20,photo:null});
+assert.equal(normalizeWallpaper({kind:'evil',opacity:999}).kind,'default');assert.equal(normalizeWallpaper({opacity:999}).opacity,50);assert.equal(normalizeWallpaper({opacity:-1}).opacity,0);assert.equal(normalizeWallpaper({opacity:NaN}).opacity,20);
+assert.equal(normalizeWallpaper({kind:'photo',photo:'https://untrusted.test/x'}).kind,'default');
+const photo=new Blob(['x'],{type:'image/jpeg'});assert.equal(normalizeWallpaper({kind:'photo',photo}).kind,'photo');assert.equal(normalizeWallpaper({kind:'photo',photo:new Blob([new Uint8Array(701*1024)],{type:'image/jpeg'})}).photo,null);
+assert.equal(wallpaperLayerStyle({kind:'none'},null,'blob:default'),null);assert.equal(wallpaperLayerStyle({kind:'photo',opacity:20},null,'blob:default'),null);
+assert.equal(wallpaperLayerStyle({kind:'photo',opacity:35},'blob:custom','blob:default').backgroundImage,'url("blob:custom")');assert.equal(wallpaperLayerStyle({kind:'default',opacity:20},null,'blob:default').opacity,.2);
+assert.match(wallpaperLayerStyle({kind:'dots',opacity:10}).backgroundImage,/radial/);assert.equal(wallpaperLabel({kind:'lines'}),'Garis');
+console.log('PASS: wallpaper validation, upload type/size limits, opacity boundaries and safe preset/photo rendering');
+
+const storageSource=fs.readFileSync(new URL('../lib/storage/chat-wallpaper.js',import.meta.url),'utf8').replace("import { normalizeWallpaper } from '../chat-wallpaper.js';",src);
+const {readChatWallpaper,saveChatWallpaper}=await import('data:text/javascript;base64,'+Buffer.from(storageSource).toString('base64'));
+const records=new Map();let blocked=false;let denied=false;let writes=0;
+globalThis.indexedDB={open(){if(denied)throw new Error('Denied');const open={};queueMicrotask(()=>{if(blocked)open.onblocked();open.result={close(){},transaction(){const tx={objectStore(){return{get(key){const req={result:records.get(key)};queueMicrotask(()=>tx.oncomplete?.());return req},put(value,key){const req={};queueMicrotask(()=>{writes++;records.set(key,value);tx.oncomplete?.()});return req}}}};return tx}};open.onsuccess()});return open}};
+await saveChatWallpaper('account-a',{kind:'photo',photo,opacity:30});
+assert.equal((await readChatWallpaper('account-a')).kind,'photo');assert.equal((await readChatWallpaper('account-a')).opacity,30);assert.equal((await readChatWallpaper('account-b')).kind,'default');
+await saveChatWallpaper('account-b',{kind:'none',opacity:10});assert.equal((await readChatWallpaper('account-a')).kind,'photo');assert.equal((await readChatWallpaper('account-b')).kind,'none');
+await assert.rejects(saveChatWallpaper(null,{kind:'dots'}),/Masuk/);
+const previousWrites=writes;blocked=true;await assert.rejects(saveChatWallpaper('account-c',{kind:'dots'}),/Tutup tab/);assert.equal(writes,previousWrites);blocked=false;
+denied=true;await assert.rejects(readChatWallpaper('account-a'),/tidak tersedia/);
+console.log('PASS: per-account wallpaper records, photo persistence, blocked/denied storage and no late write after blocked open');
