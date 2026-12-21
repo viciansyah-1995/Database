@@ -16,6 +16,10 @@ import ChatSearch from './chat-search.js';
 import MessageCopyButton from './message-copy-button.js';
 import { loadHistoryToMessage } from '../lib/message-history.js';
 import ThemeSettings from './theme-settings.js';
+import WallpaperSettings from './wallpaper-settings.js';
+import useChatWallpaper from './use-chat-wallpaper.js';
+import ChatWallpaper from './chat-wallpaper.js';
+import { wallpaperLabel } from '../lib/chat-wallpaper.js';
 import { APP_THEMES } from '../lib/app-themes.js';
 import PausedChatComposer from './paused-chat-composer.js';
 import { CHAT_COMPOSER_DISABLED } from '../lib/chat-availability.js';
@@ -88,6 +92,7 @@ export default function DatabaseApp() {
   const [appTheme, setAppTheme] = useState('system');
   const [settingsView, setSettingsView] = useState('main');
   const themeMenuRef = useRef(null);
+  const wallpaperMenuRef = useRef(null);
   const [wallpaperUrl, setWallpaperUrl] = useState(null);
   const composerFocusRef = useRef(null);
   const [momentsChatId, setMomentsChatId] = useState(null);
@@ -184,6 +189,7 @@ export default function DatabaseApp() {
   const peerId = activeChat?.otherProfile?.id;
   const userId = currentUser?.id;
   const stars = useMessageStars(userId);
+  const wallpaper = useChatWallpaper(userId);
 
   useEffect(() => {
     setRoomSearchOpen(false); setJumping(false); setPendingJump(null); setHighlightedMessage(null);
@@ -285,8 +291,9 @@ export default function DatabaseApp() {
   }, [chatId]);
 
   const chatOpen = Boolean(chatId);
+  const needsDefaultWallpaper = Boolean(userId && ((chatOpen && wallpaper.value.kind === 'default') || (screen === 'app' && activeTab === 'profile' && settingsView === 'wallpaper')));
   useEffect(() => {
-    if (!chatOpen || !userId) return;
+    if (!needsDefaultWallpaper) return;
 
     const controller = new AbortController();
     let url;
@@ -307,7 +314,7 @@ export default function DatabaseApp() {
       if (url) URL.revokeObjectURL(url);
       setWallpaperUrl(null);
     };
-  }, [chatOpen, userId]);
+  }, [needsDefaultWallpaper, userId]);
 
   const syncReadStatus = useCallback(async (page, readerId, isCurrent, markedIds) => {
     const receipts = await InboxService.getReadStatusMap(
@@ -982,7 +989,9 @@ export default function DatabaseApp() {
         <span>{archiveNotice.archived ? 'Chat diarsipkan.' : 'Chat dikembalikan.'}</span>
         <button type="button" disabled={Boolean(archiveBusy)} onClick={() => archiveChat(archiveNotice.item, !archiveNotice.archived)}>Urungkan</button>
       </div>}
-      {isInboxLoading ? (
+      {isInboxLoading && inboxItems.length > 0 && <p className="inbox-refresh-note" role="status">Memperbarui pesan…</p>}
+      {inboxError && inboxItems.length > 0 && <p className="inbox-refresh-note" role="alert">Pesan terbaru belum termuat. <button type="button" className="finance-text-button" onClick={() => loadInbox()}>Coba lagi</button></p>}
+      {isInboxLoading && inboxItems.length === 0 ? (
         <div className="skeleton-list" role="status" aria-label="Memuat daftar chat">
           {Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton-item" />)}
         </div>
@@ -1081,7 +1090,9 @@ export default function DatabaseApp() {
     </>
   );
 
-  const renderProfileTab = () => settingsView === 'themes' ? (
+  const renderProfileTab = () => settingsView === 'wallpaper' ? (
+    <WallpaperSettings key={userId} wallpaper={wallpaper} defaultUrl={wallpaperUrl} onBack={() => { setSettingsView('main'); requestAnimationFrame(() => wallpaperMenuRef.current?.focus()); }} />
+  ) : settingsView === 'themes' ? (
     <ThemeSettings value={appTheme} onChange={selectAppTheme} onBack={() => { setSettingsView('main'); requestAnimationFrame(() => themeMenuRef.current?.focus()); }} />
   ) : (
     <div className="contacts-header">
@@ -1089,6 +1100,11 @@ export default function DatabaseApp() {
       <button ref={themeMenuRef} type="button" className="settings-menu-row" onClick={() => setSettingsView('themes')}>
         <span className="settings-menu-icon"><AppIcon name="palette" /></span>
         <span><strong>Tema aplikasi</strong><small>{APP_THEMES.find(theme => theme.id === appTheme)?.label}</small></span>
+        <span className="settings-menu-chevron" aria-hidden="true">›</span>
+      </button>
+      <button ref={wallpaperMenuRef} type="button" className="settings-menu-row" onClick={() => setSettingsView('wallpaper')}>
+        <span className="settings-menu-icon"><AppIcon name="media" /></span>
+        <span><strong>Wallpaper chat</strong><small>{wallpaperLabel(wallpaper.value)} · {wallpaper.value.opacity}%</small></span>
         <span className="settings-menu-chevron" aria-hidden="true">›</span>
       </button>
       {userId && <PushSettings key={userId} userId={userId} />}
@@ -1117,7 +1133,7 @@ export default function DatabaseApp() {
         </InboxRefresh>
         <div className="bottom-nav mobile-bottom-nav">
           {NAV_ITEMS.map((item) => (
-            <button key={item.key} className={`bottom-nav-item ${activeTab === item.key ? 'active' : ''}`} aria-current={activeTab === item.key ? 'page' : undefined} onClick={() => { setActiveTab(item.key); if (item.key !== 'profile') setSettingsView('main'); }}>
+            <button key={item.key} className={`bottom-nav-item ${activeTab === item.key ? 'active' : ''}`} aria-current={activeTab === item.key ? 'page' : undefined} onClick={() => { setActiveTab(item.key); if (item.key !== 'profile') setSettingsView('main'); if (item.key === 'chats') loadInbox(); }}>
               <span className="bottom-nav-icon"><AppIcon name={item.key} /></span>
               <span className="bottom-nav-label">{item.label}</span>
             </button>
@@ -1179,7 +1195,7 @@ export default function DatabaseApp() {
         )}
         {jumping && <div className="history-jump-status" role="status">Membuka pesan asal… <button type="button" onClick={() => { jumpRequestRef.current?.abort(); jumpRequestRef.current = null; setJumping(false); }}>Batalkan</button></div>}
         <div className="chat-history">
-          {chatOpen && wallpaperUrl && <div className="chat-wallpaper" aria-hidden="true" style={{ backgroundImage: `url(${wallpaperUrl})` }} />}
+          {chatOpen && wallpaper.ready && <ChatWallpaper config={wallpaper.value} customUrl={wallpaper.customUrl} defaultUrl={wallpaperUrl} />}
         {isChatOpening ? (
           <div className="chat-loading-shell">
             <div className="chat-loading-header">

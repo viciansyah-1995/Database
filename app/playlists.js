@@ -169,8 +169,10 @@ export default function Playlists({ userId, rooms, roomsLoading, roomsError, onR
   }
   if (selected) return <PlaylistDetail key={selected.id} playlist={selected} room={rooms.find(item => item.chat.id === selected.chat_id)} userId={userId} onChat={onChat} onBack={() => { setSelected(null); load(); }} />;
   return <section className="playlist-page">
-    <header className="playlist-intro"><p className="playlist-eyebrow">SEBUAH TEMPAT UNTUK LAGU KITA</p><h2>Lagu Kita</h2><p>Lagu yang kita suka. Cerita yang kita simpan.</p></header>
-    <div className="playlist-actions"><button className="btn btn-primary" disabled={busy} onClick={() => setCreating(!creating)}>{creating ? 'Tutup' : '+ Bikin playlist'}</button><button className="btn btn-secondary" disabled={loading || busy} onClick={() => { load(); onRefreshRooms(); }}>Cek yang baru</button></div>
+    <header className="collection-heading">
+      <div><h2>Playlist</h2><p>Lagu dan cerita kalian.</p></div>
+      <div className="collection-tools"><button className="btn btn-primary collection-create" disabled={busy} onClick={() => { setCreating(!creating); setError(''); }}> {creating ? 'Tutup' : '+ Buat'}</button><button className="icon-button" aria-label="Perbarui playlist" title="Perbarui playlist" disabled={loading || busy} onClick={() => { load(); onRefreshRooms(); }}><AppIcon name="refresh" /></button></div>
+    </header>
     {error && <p className="playlist-error" role="alert">{error}</p>}
     {creating && <form className="playlist-form" onSubmit={create}>
       <h3>Mau bikin playlist bareng siapa?</h3>
@@ -184,7 +186,7 @@ export default function Playlists({ userId, rooms, roomsLoading, roomsError, onR
     </form>}
     {loading && <p role="status">Membuka rak lagu kita…</p>}
     {!loading && !error && !playlists.length && <div className="playlist-empty"><span aria-hidden="true"><AppIcon name="playlists" size={24} /></span><h3>Masih kosong, tapi nggak akan lama</h3><p>Bikin playlist berdua. Titip satu lagu, lalu ceritakan kenapa kamu memilihnya.</p><small>Cukup link Spotify. Ceritanya dari kamu.</small></div>}
-    <div className="playlist-collection">{playlists.map(playlist => <button className="playlist-cover" key={playlist.id} onClick={() => setSelected(playlist)}><span className="playlist-art" aria-hidden="true"><AppIcon name="playlists" size={24} /></span><span className="playlist-cover-copy"><strong>{playlist.name}</strong><span>Bersama {roomName(rooms.find(room => room.chat.id === playlist.chat_id))}</span><small>Dengarkan ceritanya →</small></span></button>)}</div>
+    <div className="playlist-collection">{playlists.map(playlist => <button className="playlist-cover" key={playlist.id} onClick={() => setSelected(playlist)}><span className="playlist-art" aria-hidden="true"><AppIcon name="playlists" size={24} /></span><span className="playlist-cover-copy"><strong>{playlist.name}</strong><span>Bersama {roomName(rooms.find(room => room.chat.id === playlist.chat_id))}</span><small className="sr-only">Buka lagu dan cerita</small></span><AppIcon name="chevron" size={18} /></button>)}</div>
     {more && <button className="btn btn-secondary" disabled={loading} onClick={() => load(playlists[playlists.length - 1])}>Intip playlist yang lain</button>}
   </section>;
 }

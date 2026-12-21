@@ -203,8 +203,10 @@ export default function Finances({ userId, rooms, roomsLoading, roomsError, onRe
   if (selected) return <BudgetDetail key={selected.budget.id} budget={selected.budget} userId={userId} room={rooms.find(item => item.chat.id === selected.budget.chat_id)} onChat={onChat}
     initialNotice={selected.existing ? 'Rencana bulan ini sudah ada. Lanjut susun bareng di sini.' : ''} onBack={() => { setSelected(null); load(); requestAnimationFrame(() => (returnFocus.current?.isConnected ? returnFocus.current : createButton.current)?.focus()); }} />;
   return <section className="finance-page">
-    <header className="finance-intro"><p className="finance-eyebrow">SATU BULAN, KITA ATUR BERSAMA</p><h2>Keuangan kita</h2><p>Bagi kebutuhan, sisihkan untuk mimpi, dan susun rencana yang terasa pas buat kalian.</p></header>
-    <div className="finance-toolbar"><button ref={createButton} className="btn btn-primary" disabled={busy} onClick={() => { setCreating(true); setError(''); setForm(previous => ({ ...previous, chatId: directRooms.length === 1 ? directRooms[0].chat.id : previous.chatId })); }}>+ Rencana bulanan</button><button className="icon-button" aria-label="Perbarui daftar rencana" disabled={loading || busy} onClick={() => load()}><AppIcon name="refresh" /></button></div>
+    <header className="collection-heading">
+      <div><h2>Keuangan</h2><p>Rencana bulanan kalian.</p></div>
+      <div className="collection-tools"><button ref={createButton} className="btn btn-primary collection-create" disabled={busy} onClick={() => { setCreating(true); setError(''); setForm(previous => ({ ...previous, chatId: directRooms.length === 1 ? directRooms[0].chat.id : previous.chatId })); }}>+ Buat</button><button className="icon-button" aria-label="Perbarui daftar rencana" title="Perbarui rencana" disabled={loading || busy} onClick={() => load()}><AppIcon name="refresh" /></button></div>
+    </header>
     {creating && <form className="finance-form finance-create" onSubmit={create} aria-describedby={error ? 'finance-list-error' : undefined}>
       <h3>Mulai rencana baru</h3><fieldset disabled={busy}><legend className="sr-only">Rencana bulanan bersama</legend>
         <label>Bersama siapa?<select ref={createInput} required value={form.chatId} onChange={event => setForm({ ...form, chatId: event.target.value })}><option value="">Pilih teman chat</option>{directRooms.map(room => <option key={room.chat.id} value={room.chat.id}>{roomName(room)}</option>)}</select></label>
